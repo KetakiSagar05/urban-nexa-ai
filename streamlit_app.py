@@ -119,32 +119,49 @@ tab1, tab2, tab3, tab4 = st.tabs(
 )
 
 with tab1:
-    c_map, c_chart = st.columns([1.3, 1])
-    with c_map:
-        st.subheader("Pune Urban Hotspot Map")
-        fig_map = px.scatter_map(
-            df,
-            lat="lat",
-            lon="lon",
-            size="Traffic_Index",
-            color="Simulated_AQI",
-            hover_name="Zone",
-            hover_data={
-                "Traffic_Index": True,
-                "Simulated_AQI": True,
-                "Suitability_Index": True,
-                "lat": False,
-                "lon": False,
-            },
-            color_continuous_scale=["#0ea5e9", "#f59e0b", "#ef4444"],
-            size_max=28,
-            zoom=10.6,
-            center={"lat": 18.555, "lon": 73.835},
-            map_style="carto-positron",
-            height=430,
-        )
-        fig_map.update_layout(margin=dict(l=0, r=0, t=0, b=0))
-        st.plotly_chart(fig_map, use_container_width=True)
+    st.subheader("Pune Urban Hotspot Map")
+    fig_map = px.scatter_map(
+        df,
+        lat="lat",
+        lon="lon",
+        size="Traffic_Index",
+        color="Simulated_AQI",
+        hover_name="Zone",
+        hover_data={
+            "Traffic_Index": True,
+            "Simulated_AQI": True,
+            "Suitability_Index": True,
+            "lat": False,
+            "lon": False,
+        },
+        color_continuous_scale=["#0ea5e9", "#f59e0b", "#ef4444"],
+        size_max=28,
+        zoom=10.8,
+        center={"lat": 18.555, "lon": 73.835},
+        map_style="carto-positron",
+        height=440,
+    )
+    fig_map.update_layout(margin=dict(l=0, r=0, t=0, b=0))
+    st.plotly_chart(fig_map, width="stretch")
+
+    st.subheader("Traffic Congestion vs. Simulated AQI by Corridor")
+    fig_bar = px.bar(
+        df.sort_values("Traffic_Index", ascending=True),
+        x="Traffic_Index",
+        y="Zone",
+        orientation="h",
+        color="Simulated_AQI",
+        color_continuous_scale=["#0284c7", "#38bdf8", "#f97316"],
+        labels={"Traffic_Index": "Traffic Index", "Zone": "Pune Corridor", "Simulated_AQI": "Simulated AQI"},
+        height=380,
+    )
+    fig_bar.update_layout(
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(255,255,255,0.55)",
+        margin=dict(l=10, r=20, t=20, b=40),
+    )
+    st.plotly_chart(fig_bar, width="stretch")
+
 
 
     with c_chart:
