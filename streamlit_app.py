@@ -89,9 +89,10 @@ df["Suitability_Index"] = (
 
 df["Suitability_Tier"] = pd.cut(
     df["Suitability_Index"],
-    bins=[-1, 55, 70, 101],
+    bins=[-1, 46, 51, 101],
     labels=["Priority Action", "Balanced", "Optimal"],
 ).astype(str)
+
 
 if cluster_filter:
     filtered_df = df[df["H3_Cluster"].isin(cluster_filter)].copy()
