@@ -40,16 +40,16 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# Pune Zone Dataset (Telemetry, ESG, Labor & Real Estate)
+# Pune Corridor Dataset + Spatial H3 Cell Reference IDs
 PUNE_ZONES = pd.DataFrame(
     [
-        {"Zone": "Hinjawadi IT Park", "lat": 18.5913, "lon": 73.7389, "Traffic_Index": 86, "AQI": 94, "Green_Cover_%": 24, "Scope1_2_tCO2": 420, "Tech_Job_Openings": 1450, "Avg_Rent_INR": 24500, "Top_Skill": "AI/ML & Cloud"},
-        {"Zone": "Wakad", "lat": 18.5987, "lon": 73.7688, "Traffic_Index": 78, "AQI": 85, "Green_Cover_%": 28, "Scope1_2_tCO2": 310, "Tech_Job_Openings": 820, "Avg_Rent_INR": 22000, "Top_Skill": "Data Engineering"},
-        {"Zone": "Baner - Balewadi", "lat": 18.5642, "lon": 73.7769, "Traffic_Index": 74, "AQI": 79, "Green_Cover_%": 33, "Scope1_2_tCO2": 290, "Tech_Job_Openings": 1120, "Avg_Rent_INR": 27000, "Top_Skill": "Analytics & Product"},
-        {"Zone": "Kothrud", "lat": 18.5074, "lon": 73.8077, "Traffic_Index": 69, "AQI": 72, "Green_Cover_%": 41, "Scope1_2_tCO2": 210, "Tech_Job_Openings": 540, "Avg_Rent_INR": 21500, "Top_Skill": "Embedded & IoT"},
-        {"Zone": "Shivajinagar", "lat": 18.5308, "lon": 73.8475, "Traffic_Index": 82, "AQI": 91, "Green_Cover_%": 31, "Scope1_2_tCO2": 365, "Tech_Job_Openings": 760, "Avg_Rent_INR": 23000, "Top_Skill": "FinTech & BI"},
-        {"Zone": "Viman Nagar", "lat": 18.5679, "lon": 73.9143, "Traffic_Index": 71, "AQI": 76, "Green_Cover_%": 35, "Scope1_2_tCO2": 275, "Tech_Job_Openings": 980, "Avg_Rent_INR": 26500, "Top_Skill": "Enterprise SaaS"},
-        {"Zone": "Hadapsar - Magarpatta", "lat": 18.5089, "lon": 73.9259, "Traffic_Index": 80, "AQI": 88, "Green_Cover_%": 34, "Scope1_2_tCO2": 390, "Tech_Job_Openings": 1240, "Avg_Rent_INR": 23500, "Top_Skill": "Cybersecurity & Data"},
+        {"H3_Cell": "8861892413fffff", "Zone": "Hinjawadi IT Park", "lat": 18.5913, "lon": 73.7389, "Traffic_Index": 86, "AQI": 94, "Green_Cover_%": 24, "Scope1_2_tCO2": 420, "Tech_Job_Openings": 1450, "Avg_Rent_INR": 24500, "Top_Skill": "AI/ML & Cloud"},
+        {"H3_Cell": "8861892417fffff", "Zone": "Wakad", "lat": 18.5987, "lon": 73.7688, "Traffic_Index": 78, "AQI": 85, "Green_Cover_%": 28, "Scope1_2_tCO2": 310, "Tech_Job_Openings": 820, "Avg_Rent_INR": 22000, "Top_Skill": "Data Engineering"},
+        {"H3_Cell": "886189245bfffff", "Zone": "Baner - Balewadi", "lat": 18.5642, "lon": 73.7769, "Traffic_Index": 74, "AQI": 79, "Green_Cover_%": 33, "Scope1_2_tCO2": 290, "Tech_Job_Openings": 1120, "Avg_Rent_INR": 27000, "Top_Skill": "Analytics & Product"},
+        {"H3_Cell": "8861892453fffff", "Zone": "Kothrud", "lat": 18.5074, "lon": 73.8077, "Traffic_Index": 69, "AQI": 72, "Green_Cover_%": 41, "Scope1_2_tCO2": 210, "Tech_Job_Openings": 540, "Avg_Rent_INR": 21500, "Top_Skill": "Embedded & IoT"},
+        {"H3_Cell": "8861892447fffff", "Zone": "Shivajinagar", "lat": 18.5308, "lon": 73.8475, "Traffic_Index": 82, "AQI": 91, "Green_Cover_%": 31, "Scope1_2_tCO2": 365, "Tech_Job_Openings": 760, "Avg_Rent_INR": 23000, "Top_Skill": "FinTech & BI"},
+        {"H3_Cell": "8861892463fffff", "Zone": "Viman Nagar", "lat": 18.5679, "lon": 73.9143, "Traffic_Index": 71, "AQI": 76, "Green_Cover_%": 35, "Scope1_2_tCO2": 275, "Tech_Job_Openings": 980, "Avg_Rent_INR": 26500, "Top_Skill": "Enterprise SaaS"},
+        {"H3_Cell": "8861892467fffff", "Zone": "Hadapsar - Magarpatta", "lat": 18.5089, "lon": 73.9259, "Traffic_Index": 80, "AQI": 88, "Green_Cover_%": 34, "Scope1_2_tCO2": 390, "Tech_Job_Openings": 1240, "Avg_Rent_INR": 23500, "Top_Skill": "Cybersecurity & Data"},
     ]
 )
 
@@ -64,17 +64,24 @@ with st.sidebar:
     green_boost = st.slider("Urban Tree Canopy Expansion (%)", 0, 30, 10)
     st.caption("Adjust sliders to simulate real-time AQI & CO₂ reductions across Pune.")
 
-# Dynamic Policy Calculations
+# Dynamic Policy & Suitability Calculations
 df = PUNE_ZONES.copy()
 df["Simulated_AQI"] = (df["AQI"] * (1 - 0.0025 * ev_adoption - 0.003 * green_boost)).round(1)
 df["Simulated_CO2"] = (df["Scope1_2_tCO2"] * (1 - 0.003 * ev_adoption - 0.004 * solar_share)).round(1)
+df["Effective_Green_%"] = (df["Green_Cover_%"] * (1 + green_boost / 100)).round(1)
+
+# Normalized Sub-Scores (0-100 scale for transparent viva explanation)
+df["Env_Health_Score"] = (100 - df["Simulated_AQI"]).clip(0, 100).round(1)
+df["Mobility_Score"] = (100 - df["Traffic_Index"]).clip(0, 100).round(1)
+df["Job_Access_Score"] = ((df["Tech_Job_Openings"] / df["Tech_Job_Openings"].max()) * 100).clip(0, 100).round(1)
+df["Green_Score"] = ((df["Effective_Green_%"] / 50) * 100).clip(0, 100).round(1)
+
 df["Suitability_Index"] = (
-    100
-    - (df["Traffic_Index"] * 0.25)
-    - (df["Simulated_AQI"] * 0.25)
-    + (df["Green_Cover_%"] * 0.4)
-    + (df["Tech_Job_Openings"] / 60)
-).clip(0, 100).round(1)
+    0.30 * df["Env_Health_Score"]
+    + 0.25 * df["Mobility_Score"]
+    + 0.25 * df["Job_Access_Score"]
+    + 0.20 * df["Green_Score"]
+).round(1)
 
 zone_row = df[df["Zone"] == selected_zone].iloc[0]
 
@@ -128,6 +135,7 @@ with tab1:
         color="Simulated_AQI",
         hover_name="Zone",
         hover_data={
+            "H3_Cell": True,
             "Traffic_Index": True,
             "Simulated_AQI": True,
             "Suitability_Index": True,
@@ -213,9 +221,34 @@ with tab3:
     )
     st.plotly_chart(fig_scatter, width="stretch")
 
-    st.dataframe(
-        df[["Zone", "Top_Skill", "Tech_Job_Openings", "Avg_Rent_INR", "Simulated_AQI", "Suitability_Index"]],
-        width="stretch",
+    with st.expander("Viva & Analytical Formula: How Settlement Suitability Is Scored"):
+        st.markdown(
+            """
+            - **Environmental Health (30%):** `100 - Simulated_AQI`
+            - **Mobility & Traffic (25%):** `100 - Traffic_Index`
+            - **Job & Talent Proximity (25%):** Relative tech openings scaled to `0–100`
+            - **Green Canopy (20%):** Policy-adjusted green cover scaled against a `50%` benchmark
+            """
+        )
+
+    export_cols = [
+        "H3_Cell",
+        "Zone",
+        "Top_Skill",
+        "Tech_Job_Openings",
+        "Avg_Rent_INR",
+        "Traffic_Index",
+        "Simulated_AQI",
+        "Simulated_CO2",
+        "Suitability_Index",
+    ]
+    st.dataframe(df[export_cols], width="stretch")
+
+    st.download_button(
+        label="⬇️ Download Simulated Corridor Dataset (CSV)",
+        data=df[export_cols].to_csv(index=False).encode("utf-8"),
+        file_name="urban_nexus_pune_simulation.csv",
+        mime="text/csv",
     )
 
 with tab4:
@@ -228,4 +261,4 @@ with tab4:
     if pbi_url:
         components.iframe(pbi_url, height=620, scrolling=True)
     else:
-        st.info("Tip: You can also upload your `.pbix` file into a `/powerbi` folder in your GitHub repository for project evaluation.")
+        st.info("Tip: Download the CSV from Tab 3 to feed live simulation outputs into Power BI, and upload your `.pbix` file to `/powerbi` in GitHub.")
