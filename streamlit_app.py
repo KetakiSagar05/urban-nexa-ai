@@ -122,22 +122,30 @@ with tab1:
     c_map, c_chart = st.columns([1.3, 1])
     with c_map:
         st.subheader("Pune Urban Hotspot Map")
-        fig_map = px.scatter_mapbox(
+        fig_map = px.scatter_map(
             df,
             lat="lat",
             lon="lon",
             size="Traffic_Index",
             color="Simulated_AQI",
             hover_name="Zone",
-            hover_data={"Traffic_Index": True, "Simulated_AQI": True, "Suitability_Index": True, "lat": False, "lon": False},
+            hover_data={
+                "Traffic_Index": True,
+                "Simulated_AQI": True,
+                "Suitability_Index": True,
+                "lat": False,
+                "lon": False,
+            },
             color_continuous_scale=["#0ea5e9", "#f59e0b", "#ef4444"],
             size_max=28,
             zoom=10.6,
-            mapbox_style="carto-positron",
+            center={"lat": 18.555, "lon": 73.835},
+            map_style="carto-positron",
             height=430,
         )
         fig_map.update_layout(margin=dict(l=0, r=0, t=0, b=0))
         st.plotly_chart(fig_map, use_container_width=True)
+
 
     with c_chart:
         st.subheader("Traffic vs. Simulated AQI")
