@@ -152,35 +152,19 @@ with tab1:
         orientation="h",
         color="Simulated_AQI",
         color_continuous_scale=["#0284c7", "#38bdf8", "#f97316"],
-        labels={"Traffic_Index": "Traffic Index", "Zone": "Pune Corridor", "Simulated_AQI": "Simulated AQI"},
-        height=380,
+        labels={
+            "Traffic_Index": "Traffic Index",
+            "Zone": "Pune Corridor",
+            "Simulated_AQI": "Simulated AQI",
+        },
+        height=390,
     )
     fig_bar.update_layout(
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(255,255,255,0.55)",
-        margin=dict(l=10, r=20, t=20, b=40),
+        margin=dict(l=20, r=30, t=20, b=50),
     )
     st.plotly_chart(fig_bar, width="stretch")
-
-
-
-    with c_chart:
-        st.subheader("Traffic vs. Simulated AQI")
-        fig_bar = px.bar(
-            df.sort_values("Traffic_Index", ascending=True),
-            x="Traffic_Index",
-            y="Zone",
-            orientation="h",
-            color="Simulated_AQI",
-            color_continuous_scale=["#0284c7", "#38bdf8", "#f97316"],
-            height=430,
-        )
-        fig_bar.update_layout(
-            paper_bgcolor="rgba(0,0,0,0)",
-            plot_bgcolor="rgba(255,255,255,0.5)",
-            margin=dict(l=0, r=0, t=10, b=0),
-        )
-        st.plotly_chart(fig_bar, use_container_width=True)
 
 with tab2:
     st.subheader("Scope 1–3 Carbon Emissions: Baseline vs. Policy Simulation")
@@ -194,10 +178,15 @@ with tab2:
         color="Scenario",
         barmode="group",
         color_discrete_map={"Scope1_2_tCO2": "#94a3b8", "Simulated_CO2": "#0ea5e9"},
-        height=380,
+        labels={"Tonnes_CO2": "Emissions (tCO₂/mo)", "Zone": "Pune Corridor"},
+        height=390,
     )
-    fig_esg.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(255,255,255,0.5)")
-    st.plotly_chart(fig_esg, use_container_width=True)
+    fig_esg.update_layout(
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(255,255,255,0.55)",
+        margin=dict(l=20, r=20, t=20, b=50),
+    )
+    st.plotly_chart(fig_esg, width="stretch")
 
     st.info(
         f"Active Policy Mix: **{ev_adoption}% EV Adoption**, **{solar_share}% Solar Grid**, and **{green_boost}% Green Canopy Expansion**."
@@ -213,15 +202,20 @@ with tab3:
         color="Zone",
         text="Zone",
         color_discrete_sequence=px.colors.qualitative.Prism,
-        height=400,
+        labels={"Avg_Rent_INR": "Average Monthly Rent (INR)", "Tech_Job_Openings": "Tech Job Openings"},
+        height=410,
     )
     fig_scatter.update_traces(textposition="top center")
-    fig_scatter.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(255,255,255,0.5)")
-    st.plotly_chart(fig_scatter, use_container_width=True)
+    fig_scatter.update_layout(
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(255,255,255,0.55)",
+        margin=dict(l=20, r=20, t=20, b=50),
+    )
+    st.plotly_chart(fig_scatter, width="stretch")
 
     st.dataframe(
         df[["Zone", "Top_Skill", "Tech_Job_Openings", "Avg_Rent_INR", "Simulated_AQI", "Suitability_Index"]],
-        use_container_width=True,
+        width="stretch",
     )
 
 with tab4:
