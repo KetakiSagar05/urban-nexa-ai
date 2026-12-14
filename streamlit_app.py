@@ -342,7 +342,3 @@ with tab4:
         )
         if pbi_url:
             components.iframe(pbi_url, height=580, scrolling=True)
-
-    else:
-        st.info("Tip: Download the CSV from Tab 3 to feed live simulation outputs into Power BI, and upload your `.pbix` file to `/powerbi` in GitHub.")
-
