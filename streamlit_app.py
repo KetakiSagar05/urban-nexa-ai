@@ -1,34 +1,212 @@
+import numpy as np
 import pandas as pd
+import plotly.express as px
 import streamlit as st
+import streamlit.components.v1 as components
 
-st.set_page_config(page_title="Urban Nexus AI", layout="wide")
-
-st.title("Urban Nexus AI")
-st.write("Urban telemetry, sustainability & city intelligence starter app.")
-
-st.sidebar.header("Filters")
-ward = st.sidebar.selectbox("Select Area", ["Kothrud", "Hinjawadi", "Shivajinagar", "Viman Nagar"])
-metric = st.sidebar.selectbox("Select Metric", ["Traffic Index", "AQI Score", "Power Load"])
-
-data = {
-    "Kothrud": {"Traffic Index": 72, "AQI Score": 88, "Power Load": 64},
-    "Hinjawadi": {"Traffic Index": 85, "AQI Score": 94, "Power Load": 81},
-    "Shivajinagar": {"Traffic Index": 79, "AQI Score": 91, "Power Load": 70},
-    "Viman Nagar": {"Traffic Index": 68, "AQI Score": 76, "Power Load": 61},
-}
-
-df = pd.DataFrame(
-    {
-        "Area": list(data.keys()),
-        metric: [data[area][metric] for area in data],
-    }
+st.set_page_config(
+    page_title="Urban Nexus AI | Pune Smart City & ESG Platform",
+    page_icon="🏙️",
+    layout="wide",
 )
 
-col1, col2 = st.columns(2)
-col1.metric("Selected Area", ward)
-col2.metric(f"{ward} - {metric}", data[ward][metric])
+# Classic Light-Blue Glassmorphism Styling
+st.markdown(
+    """
+    <style>
+    .stApp {
+        background: linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 45%, #e2e8f0 100%);
+    }
+    div[data-testid="stMetric"], div[data-testid="stExpander"] {
+        background: rgba(255, 255, 255, 0.72);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.85);
+        border-radius: 16px;
+        padding: 16px 20px;
+        box-shadow: 0 8px 24px rgba(14, 116, 144, 0.08);
+    }
+    .glass-banner {
+        background: rgba(255, 255, 255, 0.78);
+        backdrop-filter: blur(14px);
+        border: 1px solid rgba(186, 230, 253, 0.9);
+        border-radius: 18px;
+        padding: 20px 26px;
+        margin-bottom: 18px;
+        box-shadow: 0 10px 30px rgba(2, 132, 199, 0.09);
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 
-st.subheader(f"{metric} Across Areas")
-st.bar_chart(df.set_index("Area"))
+# Pune Zone Dataset (Telemetry, ESG, Labor & Real Estate)
+PUNE_ZONES = pd.DataFrame(
+    [
+        {"Zone": "Hinjawadi IT Park", "lat": 18.5913, "lon": 73.7389, "Traffic_Index": 86, "AQI": 94, "Green_Cover_%": 24, "Scope1_2_tCO2": 420, "Tech_Job_Openings": 1450, "Avg_Rent_INR": 24500, "Top_Skill": "AI/ML & Cloud"},
+        {"Zone": "Wakad", "lat": 18.5987, "lon": 73.7688, "Traffic_Index": 78, "AQI": 85, "Green_Cover_%": 28, "Scope1_2_tCO2": 310, "Tech_Job_Openings": 820, "Avg_Rent_INR": 22000, "Top_Skill": "Data Engineering"},
+        {"Zone": "Baner - Balewadi", "lat": 18.5642, "lon": 73.7769, "Traffic_Index": 74, "AQI": 79, "Green_Cover_%": 33, "Scope1_2_tCO2": 290, "Tech_Job_Openings": 1120, "Avg_Rent_INR": 27000, "Top_Skill": "Analytics & Product"},
+        {"Zone": "Kothrud", "lat": 18.5074, "lon": 73.8077, "Traffic_Index": 69, "AQI": 72, "Green_Cover_%": 41, "Scope1_2_tCO2": 210, "Tech_Job_Openings": 540, "Avg_Rent_INR": 21500, "Top_Skill": "Embedded & IoT"},
+        {"Zone": "Shivajinagar", "lat": 18.5308, "lon": 73.8475, "Traffic_Index": 82, "AQI": 91, "Green_Cover_%": 31, "Scope1_2_tCO2": 365, "Tech_Job_Openings": 760, "Avg_Rent_INR": 23000, "Top_Skill": "FinTech & BI"},
+        {"Zone": "Viman Nagar", "lat": 18.5679, "lon": 73.9143, "Traffic_Index": 71, "AQI": 76, "Green_Cover_%": 35, "Scope1_2_tCO2": 275, "Tech_Job_Openings": 980, "Avg_Rent_INR": 26500, "Top_Skill": "Enterprise SaaS"},
+        {"Zone": "Hadapsar - Magarpatta", "lat": 18.5089, "lon": 73.9259, "Traffic_Index": 80, "AQI": 88, "Green_Cover_%": 34, "Scope1_2_tCO2": 390, "Tech_Job_Openings": 1240, "Avg_Rent_INR": 23500, "Top_Skill": "Cybersecurity & Data"},
+    ]
+)
 
-st.dataframe(df, use_container_width=True)
+# Sidebar Controls
+with st.sidebar:
+    st.header("Urban Nexus Controls")
+    selected_zone = st.selectbox("Focus Pune Corridor", PUNE_ZONES["Zone"])
+    st.divider()
+    st.subheader("Policy Simulation Sliders")
+    ev_adoption = st.slider("EV Fleet Adoption (%)", 0, 80, 25)
+    solar_share = st.slider("Commercial Solar Grid (%)", 0, 75, 20)
+    green_boost = st.slider("Urban Tree Canopy Expansion (%)", 0, 30, 10)
+    st.caption("Adjust sliders to simulate real-time AQI & CO₂ reductions across Pune.")
+
+# Dynamic Policy Calculations
+df = PUNE_ZONES.copy()
+df["Simulated_AQI"] = (df["AQI"] * (1 - 0.0025 * ev_adoption - 0.003 * green_boost)).round(1)
+df["Simulated_CO2"] = (df["Scope1_2_tCO2"] * (1 - 0.003 * ev_adoption - 0.004 * solar_share)).round(1)
+df["Suitability_Index"] = (
+    100
+    - (df["Traffic_Index"] * 0.25)
+    - (df["Simulated_AQI"] * 0.25)
+    + (df["Green_Cover_%"] * 0.4)
+    + (df["Tech_Job_Openings"] / 60)
+).clip(0, 100).round(1)
+
+zone_row = df[df["Zone"] == selected_zone].iloc[0]
+
+# Header Banner
+st.markdown(
+    """
+    <div class="glass-banner">
+        <h1 style="margin:0; color:#0f172a;">🏙️ Urban Nexus AI</h1>
+        <p style="margin:4px 0 0 0; color:#334155; font-size:1.05rem;">
+            Multi-Modal Urban Telemetry, ESG Carbon Analytics & Labor Intelligence Engine — Pune Metropolitan Region
+        </p>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
+# Top KPI Cards
+k1, k2, k3, k4 = st.columns(4)
+k1.metric("Selected Corridor", selected_zone)
+k2.metric(
+    "Simulated AQI",
+    f"{zone_row['Simulated_AQI']}",
+    delta=f"{round(zone_row['Simulated_AQI'] - zone_row['AQI'], 1)} vs baseline",
+    delta_color="inverse",
+)
+k3.metric(
+    "Net Carbon (tCO₂/mo)",
+    f"{zone_row['Simulated_CO2']}",
+    delta=f"{round(zone_row['Simulated_CO2'] - zone_row['Scope1_2_tCO2'], 1)} tCO₂",
+    delta_color="inverse",
+)
+k4.metric("Settlement Suitability", f"{zone_row['Suitability_Index']} / 100")
+
+# Navigation Tabs
+tab1, tab2, tab3, tab4 = st.tabs(
+    [
+        "🗺️ Spatial Telemetry & Hotspots",
+        "🌿 ESG Carbon & Policy Simulator",
+        "💼 Labor & Real Estate Index",
+        "📊 Power BI Integration",
+    ]
+)
+
+with tab1:
+    c_map, c_chart = st.columns([1.3, 1])
+    with c_map:
+        st.subheader("Pune Urban Hotspot Map")
+        fig_map = px.scatter_mapbox(
+            df,
+            lat="lat",
+            lon="lon",
+            size="Traffic_Index",
+            color="Simulated_AQI",
+            hover_name="Zone",
+            hover_data={"Traffic_Index": True, "Simulated_AQI": True, "Suitability_Index": True, "lat": False, "lon": False},
+            color_continuous_scale=["#0ea5e9", "#f59e0b", "#ef4444"],
+            size_max=28,
+            zoom=10.6,
+            mapbox_style="carto-positron",
+            height=430,
+        )
+        fig_map.update_layout(margin=dict(l=0, r=0, t=0, b=0))
+        st.plotly_chart(fig_map, use_container_width=True)
+
+    with c_chart:
+        st.subheader("Traffic vs. Simulated AQI")
+        fig_bar = px.bar(
+            df.sort_values("Traffic_Index", ascending=True),
+            x="Traffic_Index",
+            y="Zone",
+            orientation="h",
+            color="Simulated_AQI",
+            color_continuous_scale=["#0284c7", "#38bdf8", "#f97316"],
+            height=430,
+        )
+        fig_bar.update_layout(
+            paper_bgcolor="rgba(0,0,0,0)",
+            plot_bgcolor="rgba(255,255,255,0.5)",
+            margin=dict(l=0, r=0, t=10, b=0),
+        )
+        st.plotly_chart(fig_bar, use_container_width=True)
+
+with tab2:
+    st.subheader("Scope 1–3 Carbon Emissions: Baseline vs. Policy Simulation")
+    esg_df = df[["Zone", "Scope1_2_tCO2", "Simulated_CO2"]].melt(
+        id_vars="Zone", var_name="Scenario", value_name="Tonnes_CO2"
+    )
+    fig_esg = px.bar(
+        esg_df,
+        x="Zone",
+        y="Tonnes_CO2",
+        color="Scenario",
+        barmode="group",
+        color_discrete_map={"Scope1_2_tCO2": "#94a3b8", "Simulated_CO2": "#0ea5e9"},
+        height=380,
+    )
+    fig_esg.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(255,255,255,0.5)")
+    st.plotly_chart(fig_esg, use_container_width=True)
+
+    st.info(
+        f"Active Policy Mix: **{ev_adoption}% EV Adoption**, **{solar_share}% Solar Grid**, and **{green_boost}% Green Canopy Expansion**."
+    )
+
+with tab3:
+    st.subheader("Pune Talent Demand, Rental Valuations & Suitability Score")
+    fig_scatter = px.scatter(
+        df,
+        x="Avg_Rent_INR",
+        y="Tech_Job_Openings",
+        size="Suitability_Index",
+        color="Zone",
+        text="Zone",
+        color_discrete_sequence=px.colors.qualitative.Prism,
+        height=400,
+    )
+    fig_scatter.update_traces(textposition="top center")
+    fig_scatter.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(255,255,255,0.5)")
+    st.plotly_chart(fig_scatter, use_container_width=True)
+
+    st.dataframe(
+        df[["Zone", "Top_Skill", "Tech_Job_Openings", "Avg_Rent_INR", "Simulated_AQI", "Suitability_Index"]],
+        use_container_width=True,
+    )
+
+with tab4:
+    st.subheader("Embedded Power BI Analytics Report")
+    st.write("Paste your Power BI Service **Embed URL** below to render your interactive report inside Urban Nexus AI:")
+    pbi_url = st.text_input(
+        "Power BI Embed Link",
+        placeholder="https://app.powerbi.com/reportEmbed?reportId=...",
+    )
+    if pbi_url:
+        components.iframe(pbi_url, height=620, scrolling=True)
+    else:
+        st.info("Tip: You can also upload your `.pbix` file into a `/powerbi` folder in your GitHub repository for project evaluation.")
