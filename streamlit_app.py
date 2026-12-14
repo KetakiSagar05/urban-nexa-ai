@@ -310,14 +310,39 @@ with tab3:
     )
 
 with tab4:
-    st.subheader("Embedded Power BI Analytics Report")
-    st.write("Paste your Power BI Service **Embed URL** below to render your interactive report inside Urban Nexus AI:")
-    pbi_url = st.text_input(
-        "Power BI Embed Link",
-        placeholder="https://app.powerbi.com/reportEmbed?reportId=...",
-    )
-    if pbi_url:
-        components.iframe(pbi_url, height=620, scrolling=True)
+    st.subheader("📊 Power BI Executive Analytics Dashboard")
+    
+    # Display the saved Power BI dashboard preview directly
+    try:
+        st.image(
+            "powerbi/powerbi_dashboard.png",
+            caption="Pune Smart City & ESG Analytics — Power BI Desktop Executive Report",
+            width="stretch"
+        )
+    except Exception:
+        st.info("Power BI Report View: Save your Power BI dashboard screenshot as 'powerbi/powerbi_dashboard.png' in GitHub to display it here.")
+
+    st.markdown("---")
+    
+    c1, c2 = st.columns(2)
+    with c1:
+        st.markdown("### 📥 Project Artifacts")
+        st.write("Evaluate or download the working Power BI dashboard and simulated telemetry dataset:")
+        st.markdown(
+            """
+            - **Power BI File:** [Download `urban_nexus_pune.pbix`](https://github.com/KetakiSagar05/urban-nexus-ai/raw/main/powerbi/urban_nexus_pune.pbix)
+            - **Simulated Dataset:** [Download `urban_nexus_pune_simulation.csv`](https://github.com/KetakiSagar05/urban-nexus-ai/raw/main/data/urban_nexus_pune_simulation.csv)
+            """
+        )
+    with c2:
+        st.markdown("### 🔗 Cloud Service Embedding (Optional)")
+        pbi_url = st.text_input(
+            "Power BI Service Embed Link (for Microsoft Org/Pro Accounts)",
+            placeholder="https://app.powerbi.com/reportEmbed?reportId=...",
+        )
+        if pbi_url:
+            components.iframe(pbi_url, height=580, scrolling=True)
+
     else:
         st.info("Tip: Download the CSV from Tab 3 to feed live simulation outputs into Power BI, and upload your `.pbix` file to `/powerbi` in GitHub.")
 
