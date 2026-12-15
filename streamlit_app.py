@@ -344,7 +344,7 @@ with tab4:
         )
         if pbi_url:
             components.iframe(pbi_url, height=580, scrolling=True)
-    def generate_corridor_advice(row, ev_pct, solar_pct, green_pct, all_df, question=""):
+def generate_corridor_advice(row, ev_pct, solar_pct, green_pct, all_df, question=""):
     pros = []
     cons = []
 
