@@ -1,4 +1,4 @@
-# Urban Nexus AI — Pune Smart City & ESG Analytics Platform
+# Urban Nexus — Pune Smart City & ESG Analytics Platform
 
 An interactive urban intelligence platform for the **Pune Metropolitan Region**, combining spatial corridor telemetry, H3 spatial grouping, ESG policy simulation, labor and real estate market analytics, and Power BI executive reporting.
 
