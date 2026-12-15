@@ -333,5 +333,15 @@ with tab4:
         st.markdown(
             """
             - **Power BI File:** [Download `urban_nexus_pune.pbix`](https://github.com/KetakiSagar05/urban-nexus-ai/raw/main/powerbi/urban_nexus_pune.pbix)
-            - **Simulated Dataset:** [Download `urban_nexus_pune_simulation.csv`](
+            - **Simulated Dataset:** [Download `urban_nexus_pune_simulation.csv`](https://github.com/KetakiSagar05/urban-nexus-ai/raw/main/data/urban_nexus_pune_simulation.csv)
+            """
+        )
+    with c2:
+        st.markdown("### 🔗 Cloud Service Embedding (Optional)")
+        pbi_url = st.text_input(
+            "Power BI Service Embed Link (for Microsoft Org/Pro Accounts)",
+            placeholder="https://app.powerbi.com/reportEmbed?reportId=...",
+        )
+        if pbi_url:
+            components.iframe(pbi_url, height=580, scrolling=True)
 
