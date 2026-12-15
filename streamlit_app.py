@@ -107,7 +107,7 @@ zone_row = zone_matches.iloc[0] if not zone_matches.empty else filtered_df.iloc[
 st.markdown(
     """
     <div class="glass-banner">
-        <h1 style="margin:0; color:#0f172a;">🏙️ Urban Nexus AI</h1>
+        <h1 style="margin:0; color:#0f172a;">🏙️ Urban Nexus </h1>
         <p style="margin:4px 0 0 0; color:#334155; font-size:1.05rem;">
             Multi-Modal Urban Telemetry, ESG Carbon Analytics & Labor Intelligence Engine — Pune Metropolitan Region
         </p>
