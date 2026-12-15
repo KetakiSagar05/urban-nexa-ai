@@ -344,4 +344,125 @@ with tab4:
         )
         if pbi_url:
             components.iframe(pbi_url, height=580, scrolling=True)
+    def generate_corridor_advice(row, ev_pct, solar_pct, green_pct, all_df, question=""):
+    pros = []
+    cons = []
+
+    if row["Suitability_Index"] >= 50:
+        pros.append(f"Strong overall suitability score ({row['Suitability_Index']}/100 — {row['Suitability_Tier']}).")
+    else:
+        cons.append(f"Moderate/lower suitability score ({row['Suitability_Index']}/100 — {row['Suitability_Tier']}).")
+
+    if row["Tech_Job_Openings"] >= all_df["Tech_Job_Openings"].median():
+        pros.append(f"High tech hiring hub ({int(row['Tech_Job_Openings'])} openings; top skill: {row['Top_Skill']}).")
+    else:
+        cons.append(f"Fewer tech openings ({int(row['Tech_Job_Openings'])}) compared to top Pune IT corridors.")
+
+    if row["Effective_Green_%"] >= 33:
+        pros.append(f"Healthy green cover ({row['Effective_Green_%']}% after +{green_pct}% canopy expansion).")
+    else:
+        cons.append(f"Lower green canopy ({row['Effective_Green_%']}%), which limits natural cooling.")
+
+    if row["Traffic_Index"] >= 78:
+        cons.append(f"Heavy congestion (Traffic Index: {row['Traffic_Index']}), especially during peak commute hours.")
+    else:
+        pros.append(f"Relatively manageable traffic load (Traffic Index: {row['Traffic_Index']}).")
+
+    if row["Simulated_AQI"] > 80:
+        cons.append(f"Elevated simulated AQI ({row['Simulated_AQI']}) under current {ev_pct}% EV / {green_pct}% green policy.")
+    else:
+        pros.append(f"Favorable simulated air quality (AQI: {row['Simulated_AQI']}).")
+
+    if row["Avg_Rent_INR"] > all_df["Avg_Rent_INR"].median():
+        cons.append(f"Higher average monthly rent (₹{int(row['Avg_Rent_INR']):,}).")
+    else:
+        pros.append(f"More budget-friendly average rent (₹{int(row['Avg_Rent_INR']):,}/mo).")
+
+    verdict = (
+        f"**Visit / Relocate Verdict for {row['Zone']}:** "
+        + (
+            "Recommended—balances career access, livability, and current policy conditions well."
+            if row["Suitability_Tier"] == "Optimal"
+            else "Conditional—good for specific priorities (like jobs or greenery), but weigh traffic, AQI, and rent."
+        )
+    )
+
+    q_lower = question.lower().strip()
+    extra_answer = ""
+    if q_lower:
+        if "rent" in q_lower or "cost" in q_lower or "budget" in q_lower:
+            extra_answer = f"Average rent in **{row['Zone']}** is **₹{int(row['Avg_Rent_INR']):,}/month**."
+        elif "job" in q_lower or "work" in q_lower or "career" in q_lower or "skill" in q_lower:
+            extra_answer = f"**{row['Zone']}** currently reflects **{int(row['Tech_Job_Openings'])} tech openings**, led by **{row['Top_Skill']}**."
+        elif "air" in q_lower or "aqi" in q_lower or "pollution" in q_lower or "co2" in q_lower or "ev" in q_lower or "solar" in q_lower:
+            extra_answer = (
+                f"With **{ev_pct}% EV**, **{solar_pct}% solar**, and **{green_pct}% green expansion**, "
+                f"**{row['Zone']}** has a simulated AQI of **{row['Simulated_AQI']}** and net emissions of **{row['Simulated_CO2']} tCO₂/mo**."
+            )
+        elif "traffic" in q_lower or "commute" in q_lower:
+            extra_answer = f"Traffic Index for **{row['Zone']}** is **{row['Traffic_Index']}** (Mobility Score: **{row['Mobility_Score']}/100**)."
+        else:
+            extra_answer = (
+                f"For **{row['Zone']}** (Suitability **{row['Suitability_Index']}/100**, Tier **{row['Suitability_Tier']}**), "
+                f"key trade-offs sit between tech demand ({int(row['Tech_Job_Openings'])} roles), rent (₹{int(row['Avg_Rent_INR']):,}), "
+                f"AQI ({row['Simulated_AQI']}), and traffic ({row['Traffic_Index']})."
+            )
+
+    return verdict, pros, cons, extra_answer
+
+
+# Bottom-Left Circular Launcher Style + Interactive Corridor Advisor
+st.markdown(
+    """
+    <style>
+    .nexus-fab {
+        position: fixed;
+        bottom: 22px;
+        left: 22px;
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #0284c7, #0ea5e9);
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+        box-shadow: 0 10px 25px rgba(2, 132, 199, 0.35);
+        z-index: 999;
+        border: 2px solid rgba(255, 255, 255, 0.9);
+    }
+    </style>
+    <div class="nexus-fab" title="Urban Nexus AI Corridor Advisor">🤖</div>
+    """,
+    unsafe_allow_html=True,
+)
+
+with st.expander(f"🤖 Urban Nexus AI Agent — Ask About {zone_row['Zone']} (Pros, Cons & Visit Advice)", expanded=False):
+    preset_q = st.pills(
+        "Quick Questions",
+        ["Should I visit / stay here?", "Pros & Cons", "Rent & Jobs", "AQI, CO₂ & Policy Impact"],
+        default="Should I visit / stay here?",
+    )
+    user_q = st.text_input(
+        "Ask a question about this corridor",
+        placeholder=f"e.g., Is {zone_row['Zone']} good for tech jobs and reasonable rent?",
+    )
+    verdict, pros, cons, extra_answer = generate_corridor_advice(
+        zone_row, ev_adoption, solar_share, green_boost, df, question=user_q or preset_q or ""
+    )
+    st.markdown(verdict)
+    if extra_answer:
+        st.markdown(extra_answer)
+
+    col_p, col_c = st.columns(2)
+    with col_p:
+        st.markdown("**Pros**")
+        for item in pros:
+            st.markdown(f"- {item}")
+    with col_c:
+        st.markdown("**Cons**")
+        for item in cons:
+            st.markdown(f"- {item}")
+
 
