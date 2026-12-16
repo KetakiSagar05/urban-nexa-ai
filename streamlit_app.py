@@ -4,12 +4,81 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 import streamlit.components.v1 as components
+import psycopg2
+
 
 st.set_page_config(
     page_title="Urban Nexus | Pune Smart City & ESG Platform",
     page_icon="🏙️",
     layout="wide",
 )
+
+def get_neon_connection():
+    db_url = None
+    if "DATABASE_URL" in st.secrets:
+        db_url = st.secrets["DATABASE_URL"]
+    elif "connections" in st.secrets and "neon" in st.secrets["connections"]:
+        db_url = st.secrets["connections"]["neon"].get("url")
+    if not db_url:
+        return None
+    return psycopg2.connect(db_url)
+
+
+def log_simulation_run(
+    zone: str,
+    ev_adoption: int,
+    solar_share: int,
+    green_boost: int,
+    simulated_aqi: float,
+    simulated_co2: float,
+    suitability_index: float,
+) -> bool:
+    conn = get_neon_connection()
+    if conn is None:
+        return False
+    try:
+        with conn:
+            with conn.cursor() as cur:
+                cur.execute("""
+                    CREATE TABLE IF NOT EXISTS simulation_logs (
+                        id SERIAL PRIMARY KEY,
+                        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                        zone TEXT NOT NULL,
+                        ev_adoption INTEGER NOT NULL,
+                        solar_share INTEGER NOT NULL,
+                        green_boost INTEGER NOT NULL,
+                        simulated_aqi DOUBLE PRECISION NOT NULL,
+                        simulated_co2 DOUBLE PRECISION NOT NULL,
+                        suitability_index DOUBLE PRECISION NOT NULL
+                    );
+                """)
+                cur.execute(
+                    """
+                    INSERT INTO simulation_logs (
+                        zone, ev_adoption, solar_share, green_boost,
+                        simulated_aqi, simulated_co2, suitability_index
+                    )
+                    VALUES (%s, %s, %s, %s, %s, %s, %s);
+                    """,
+                    (
+                        zone,
+                        ev_adoption,
+                        solar_share,
+                        green_boost,
+                        simulated_aqi,
+                        simulated_co2,
+                        suitability_index,
+                    ),
+                )
+        conn.close()
+        return True
+    except Exception:
+        try:
+            conn.close()
+        except Exception:
+            pass
+        return False
+
 
 # Classic Light-Blue Glassmorphism Styling
 st.markdown(
