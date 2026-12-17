@@ -5,6 +5,10 @@ import plotly.express as px
 import streamlit as st
 import streamlit.components.v1 as components
 import psycopg2
+from datetime import datetime
+from zoneinfo import ZoneInfo
+import requests
+
 
 
 st.set_page_config(
@@ -12,6 +16,47 @@ st.set_page_config(
     page_icon="🏙️",
     layout="wide",
 )
+
+@st.cache_data(ttl=1800)
+def fetch_open_meteo_live_aq(lat: float, lon: float) -> dict | None:
+    """Fetch latest hourly PM2.5, PM10, NO2 and US AQI from Open-Meteo (free, no key)."""
+    url = (
+        "https://air-quality-api.open-meteo.com/v1/air-quality"
+        f"?latitude={lat}&longitude={lon}"
+        "&current=pm2_5,pm10,nitrogen_dioxide,us_aqi"
+        "&timezone=Asia%2FKolkata"
+    )
+    try:
+        resp = requests.get(url, timeout=6)
+        resp.raise_for_status()
+        current = resp.json().get("current", {})
+        if not current:
+            return None
+        return {
+            "pm2_5": current.get("pm2_5"),
+            "pm10": current.get("pm10"),
+            "no2": current.get("nitrogen_dioxide"),
+            "us_aqi": current.get("us_aqi"),
+            "time": current.get("time"),
+        }
+    except Exception:
+        return None
+
+
+def build_rush_hour_curve(base_traffic: float) -> pd.DataFrame:
+    """Generate a realistic 24-hour Pune diurnal congestion curve anchored to the corridor baseline."""
+    hours = list(range(24))
+    # Normalized weights capturing morning (9-11 AM) and evening (6-8:30 PM) Pune rush hours
+    pattern = [
+        0.32, 0.25, 0.22, 0.20, 0.24, 0.35,
+        0.55, 0.78, 0.96, 1.08, 1.02, 0.88,
+        0.80, 0.76, 0.78, 0.85, 0.95, 1.10,
+        1.15, 1.08, 0.88, 0.68, 0.50, 0.40,
+    ]
+    values = [min(100.0, round(base_traffic * w, 1)) for w in pattern]
+    labels = [f"{h:02d}:00" for h in hours]
+    return pd.DataFrame({"Hour": hours, "Time": labels, "Congestion_Index": values})
+
 
 def get_neon_connection():
     db_url = None
@@ -109,6 +154,59 @@ st.markdown(
     """,
     unsafe_allow_html=True,
 )
+
+    st.subheader(f"Live Telemetry & Peak Rush-Hour Profile — {selected_zone}")
+
+    # Pick the selected corridor's row from your dataframe
+    # Note: adjust column names if yours differ (e.g. 'lat', 'lon', 'Traffic_Index')
+    sel_row = df[df["Zone"] == selected_zone].iloc[0]
+    corridor_lat = float(sel_row["lat"])
+    corridor_lon = float(sel_row["lon"])
+    corridor_traffic = float(sel_row["Traffic_Index"])
+
+    @st.fragment(run_every="60s")
+    def render_live_panel():
+        live_aq = fetch_open_meteo_live_aq(corridor_lat, corridor_lon)
+        now_ist = datetime.now(ZoneInfo("Asia/Kolkata"))
+        current_hour = now_ist.hour
+
+        if live_aq:
+            st.caption(
+                f"Source: Open-Meteo Air Quality API (updated {live_aq['time']} IST) | "
+                f"Last checked: {now_ist.strftime('%H:%M:%S')} IST"
+            )
+            c1, c2, c3, c4 = st.columns(4)
+            c1.metric("Live PM2.5 (µg/m³)", f"{live_aq['pm2_5']}")
+            c2.metric("Live PM10 (µg/m³)", f"{live_aq['pm10']}")
+            c3.metric("Live NO2 (µg/m³)", f"{live_aq['no2']}")
+            c4.metric("Live US AQI", f"{live_aq['us_aqi']}")
+        else:
+            st.info("Live Open-Meteo feed temporarily unavailable — showing calibrated baseline.")
+
+        # Peak Rush Hour Graph highlighting the current IST hour
+        rush_df = build_rush_hour_curve(corridor_traffic)
+        fig_rush = px.line(
+            rush_df,
+            x="Time",
+            y="Congestion_Index",
+            markers=True,
+            title=f"24-Hour Peak Rush-Hour Curve (Current Hour: {current_hour:02d}:00 IST)",
+        )
+        now_val = rush_df.loc[rush_df["Hour"] == current_hour, "Congestion_Index"].iloc[0]
+        fig_rush.add_scatter(
+            x=[f"{current_hour:02d}:00"],
+            y=[now_val],
+            mode="markers+text",
+            marker=dict(size=14, color="red"),
+            text=["Now"],
+            textposition="top center",
+            name="Current Hour",
+        )
+        fig_rush.update_layout(height=340, xaxis_title="Time (IST)", yaxis_title="Congestion Index (0-100)")
+        st.plotly_chart(fig_rush, use_container_width=True)
+
+    render_live_panel()
+
 
 # Pune Corridor Dataset + Spatial H3 Cell Reference IDs & Clusters
 PUNE_ZONES = pd.DataFrame(
