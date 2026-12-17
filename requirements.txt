@@ -1,1 +1,7 @@
+streamlit>=1.37.0
+pandas
+numpy
+plotly
+psycopg2-binary
+requests
 
