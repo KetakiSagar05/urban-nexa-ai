@@ -1,15 +1,14 @@
 import urllib.parse
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
 import numpy as np
 import pandas as pd
 import plotly.express as px
+import psycopg2
+import requests
 import streamlit as st
 import streamlit.components.v1 as components
-import psycopg2
-from datetime import datetime
-from zoneinfo import ZoneInfo
-import requests
-
-
 
 st.set_page_config(
     page_title="Urban Nexus | Pune Smart City & ESG Platform",
@@ -17,13 +16,14 @@ st.set_page_config(
     layout="wide",
 )
 
+
 @st.cache_data(ttl=1800)
 def fetch_open_meteo_live_aq(lat: float, lon: float) -> dict | None:
     """Fetch latest hourly PM2.5, PM10, NO2 and US AQI from Open-Meteo (free, no key)."""
     url = (
         "https://air-quality-api.open-meteo.com/v1/air-quality"
         f"?latitude={lat}&longitude={lon}"
-        "&current=pm2_5,pm10,nitrogen_dioxide,us_aqi"
+        "¤t=pm2_5,pm10,nitrogen_dioxide,us_aqi"
         "&timezone=Asia%2FKolkata"
     )
     try:
@@ -154,56 +154,6 @@ st.markdown(
     """,
     unsafe_allow_html=True,
 )
-st.subheader(f"Live Telemetry & Peak Rush-Hour Profile — {selected_zone}")
- # Pick the selected corridor's row from your dataframe
-# Note: adjust column names if yours differ (e.g. 'lat', 'lon', 'Traffic_Index')
-sel_row = df[df["Zone"] == selected_zone].iloc[0]
-corridor_lat = float(sel_row["lat"])
-corridor_lon = float(sel_row["lon"])
-corridor_traffic = float(sel_row["Traffic_Index"])
-
-@st.fragment(run_every="60s")
-def render_live_panel():
-    live_aq = fetch_open_meteo_live_aq(corridor_lat, corridor_lon)
-    now_ist = datetime.now(ZoneInfo("Asia/Kolkata"))
-    current_hour = now_ist.hour
-
-    if live_aq:
-        st.caption(
-            f"Source: Open-Meteo Air Quality API (updated {live_aq['time']} IST) | "
-            f"Last checked: {now_ist.strftime('%H:%M:%S')} IST"
-        )
-        c1, c2, c3, c4 = st.columns(4)
-        c1.metric("Live PM2.5 (µg/m³)", f"{live_aq['pm2_5']}")
-        c2.metric("Live PM10 (µg/m³)", f"{live_aq['pm10']}")
-        c3.metric("Live NO2 (µg/m³)", f"{live_aq['no2']}")
-        c4.metric("Live US AQI", f"{live_aq['us_aqi']}")
-    else:
-        st.info("Live Open-Meteo feed temporarily unavailable — showing calibrated baseline.")
-
-    # Peak Rush Hour Graph highlighting the current IST hour
-    rush_df = build_rush_hour_curve(corridor_traffic)
-    fig_rush = px.line(
-        rush_df,
-        x="Time",
-        y="Congestion_Index",
-        markers=True,
-        title=f"24-Hour Peak Rush-Hour Curve (Current Hour: {current_hour:02d}:00 IST)",
-    )
-    now_val = rush_df.loc[rush_df["Hour"] == current_hour, "Congestion_Index"].iloc[0]
-    fig_rush.add_scatter(
-        x=[f"{current_hour:02d}:00"],
-        y=[now_val],
-        mode="markers+text",
-        marker=dict(size=14, color="red"),
-        text=["Now"],
-        textposition="top center",
-        name="Current Hour",
-    )
-    fig_rush.update_layout(height=340, xaxis_title="Time (IST)", yaxis_title="Congestion Index (0-100)")
-    st.plotly_chart(fig_rush, use_container_width=True)
-
-render_live_panel()
 
 
 # Pune Corridor Dataset + Spatial H3 Cell Reference IDs & Clusters
@@ -267,6 +217,23 @@ else:
 
 zone_matches = df[df["Zone"] == selected_zone]
 zone_row = zone_matches.iloc[0] if not zone_matches.empty else filtered_df.iloc[0]
+
+with st.sidebar:
+    st.divider()
+    if st.button("Save Scenario to PostgreSQL"):
+        saved = log_simulation_run(
+            zone=str(zone_row["Zone"]),
+            ev_adoption=int(ev_adoption),
+            solar_share=int(solar_share),
+            green_boost=int(green_boost),
+            simulated_aqi=float(zone_row["Simulated_AQI"]),
+            simulated_co2=float(zone_row["Simulated_CO2"]),
+            suitability_index=float(zone_row["Suitability_Index"]),
+        )
+        if saved:
+            st.success("Saved scenario to Neon PostgreSQL!")
+        else:
+            st.info("PostgreSQL not connected yet — check DATABASE_URL in Secrets.")
 
 # Header Banner
 st.markdown(
@@ -396,6 +363,55 @@ with tab1:
     )
     st.plotly_chart(fig_bar, width="stretch")
 
+    st.markdown("---")
+    st.subheader(f"Live Telemetry & Peak Rush-Hour Profile — {zone_row['Zone']}")
+
+    corridor_lat = float(zone_row["lat"])
+    corridor_lon = float(zone_row["lon"])
+    corridor_traffic = float(zone_row["Traffic_Index"])
+
+    @st.fragment(run_every="60s")
+    def render_live_panel():
+        live_aq = fetch_open_meteo_live_aq(corridor_lat, corridor_lon)
+        now_ist = datetime.now(ZoneInfo("Asia/Kolkata"))
+        current_hour = now_ist.hour
+
+        if live_aq:
+            st.caption(
+                f"Source: Open-Meteo Air Quality API (updated {live_aq['time']} IST) | "
+                f"Last checked: {now_ist.strftime('%H:%M:%S')} IST"
+            )
+            c1, c2, c3, c4 = st.columns(4)
+            c1.metric("Live PM2.5 (µg/m³)", f"{live_aq['pm2_5']}")
+            c2.metric("Live PM10 (µg/m³)", f"{live_aq['pm10']}")
+            c3.metric("Live NO2 (µg/m³)", f"{live_aq['no2']}")
+            c4.metric("Live US AQI", f"{live_aq['us_aqi']}")
+        else:
+            st.info("Live Open-Meteo feed temporarily unavailable — showing calibrated baseline.")
+
+        rush_df = build_rush_hour_curve(corridor_traffic)
+        fig_rush = px.line(
+            rush_df,
+            x="Time",
+            y="Congestion_Index",
+            markers=True,
+            title=f"24-Hour Peak Rush-Hour Curve (Current Hour: {current_hour:02d}:00 IST)",
+        )
+        now_val = rush_df.loc[rush_df["Hour"] == current_hour, "Congestion_Index"].iloc[0]
+        fig_rush.add_scatter(
+            x=[f"{current_hour:02d}:00"],
+            y=[now_val],
+            mode="markers+text",
+            marker=dict(size=14, color="red"),
+            text=["Now"],
+            textposition="top center",
+            name="Current Hour",
+        )
+        fig_rush.update_layout(height=340, xaxis_title="Time (IST)", yaxis_title="Congestion Index (0-100)")
+        st.plotly_chart(fig_rush, use_container_width=True)
+
+    render_live_panel()
+
 with tab2:
     st.subheader("Scope 1–3 Carbon Emissions: Baseline vs. Policy Simulation")
     esg_df = filtered_df[["Zone", "Scope1_2_tCO2", "Simulated_CO2"]].melt(
@@ -478,19 +494,19 @@ with tab3:
 
 with tab4:
     st.subheader("📊 Power BI Executive Analytics Dashboard")
-    
+
     # Display the saved Power BI dashboard preview directly
     try:
         st.image(
             "powerbi/powerbi_dashboard.png",
             caption="Pune Smart City & ESG Analytics — Power BI Desktop Executive Report",
-            width="stretch"
+            width="stretch",
         )
     except Exception:
         st.info("Power BI Report View: Save your Power BI dashboard screenshot as 'powerbi/powerbi_dashboard.png' in GitHub to display it here.")
 
     st.markdown("---")
-    
+
     c1, c2 = st.columns(2)
     with c1:
         st.markdown("### 📥 Project Artifacts")
@@ -509,6 +525,8 @@ with tab4:
         )
         if pbi_url:
             components.iframe(pbi_url, height=580, scrolling=True)
+
+
 def generate_corridor_advice(row, ev_pct, solar_pct, green_pct, all_df, question=""):
     pros = []
     cons = []
@@ -629,5 +647,3 @@ with st.expander(f"🤖 Urban Nexus AI Agent — Ask About {zone_row['Zone']} (P
         st.markdown("**Cons**")
         for item in cons:
             st.markdown(f"- {item}")
-
-
