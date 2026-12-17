@@ -154,8 +154,8 @@ st.markdown(
     """,
     unsafe_allow_html=True,
 )
-
-st.subheader(f"Live Telemetry & Peak Rush-Hour Profile — {selected_zone}")
+    st.markdown("---")
+    st.subheader(f"Live Telemetry & Peak Rush-Hour Profile — {selected_zone}")
 
     # Pick the selected corridor's row from your dataframe
     # Note: adjust column names if yours differ (e.g. 'lat', 'lon', 'Traffic_Index')
@@ -206,6 +206,7 @@ st.subheader(f"Live Telemetry & Peak Rush-Hour Profile — {selected_zone}")
         st.plotly_chart(fig_rush, use_container_width=True)
 
     render_live_panel()
+
 
 
 # Pune Corridor Dataset + Spatial H3 Cell Reference IDs & Clusters
